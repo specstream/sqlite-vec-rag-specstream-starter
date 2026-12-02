@@ -136,6 +136,7 @@ class RagTest(unittest.TestCase):
         index = rag.Index(self.db)
         index.db.execute("UPDATE pages SET read_at = ? WHERE url = ?", (time.time() - 10 * 86400, "https://news.example/sqlite"))
         index.db.commit()
+        index.close()
         SEEN.clear()
         code, _, err = self.run_main("refresh", "--days", "7")
         self.assertIn("1 pages older than 7 days, 1 read again", err)
@@ -165,6 +166,7 @@ class RagTest(unittest.TestCase):
         self.assertEqual(index.db.execute("SELECT count(*) FROM chunks_vec").fetchone()[0], 3)
         self.run_main("add", "https://db.example/pricing")
         self.assertEqual(index.db.execute("SELECT count(*) FROM chunks_vec").fetchone()[0], 3)
+        index.close()
         embeds = [c for c in SEEN if c[1] == "/emb/v1/embeddings"]
         self.assertTrue(embeds and all(c[2]["model"] == "nomic-embed-text" for c in embeds))
 

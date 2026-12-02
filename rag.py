@@ -61,6 +61,8 @@ def _http(url: str, headers: dict, body: dict | None = None) -> dict:
             message = err.get("message") if isinstance(err, dict) else err
         except ValueError:
             message = error.reason
+        finally:
+            error.close()
         raise RagError(f"{urllib.parse.urlsplit(url).netloc}: HTTP {error.code}: {message}") from None
 
 
@@ -207,6 +209,9 @@ class Index:
     def stale(self, days: float) -> list[str]:
         return [r[0] for r in self.db.execute("SELECT url FROM pages WHERE read_at < ?", (time.time() - days * 86400,))]
 
+    def close(self) -> None:
+        self.db.close()
+
     def stats(self) -> dict:
         one = lambda sql: self.db.execute(sql).fetchone()[0]  # noqa: E731
         return {"pages": one("SELECT count(*) FROM pages"), "chunks": one("SELECT count(*) FROM chunks"), "vectors": self.vec}
@@ -258,6 +263,8 @@ def main(argv: list[str] | None = None) -> int:
     except RagError as error:
         print(error, file=sys.stderr)
         return 1
+    finally:
+        index.close()
     return 0
 
 
